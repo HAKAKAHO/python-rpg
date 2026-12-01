@@ -50,6 +50,9 @@ imp = {
     "damage": 5,
     "blocking": False,
     "attack_cooldown": 0.5,
+    "super_attack_cooldown": 5,
+    "parry_window": 0,
+    "stun_duration": 0,
     "alive": True
 }
 

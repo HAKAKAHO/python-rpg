@@ -1,6 +1,6 @@
 import pygame
 from game_data import player, imp
-from ai_states import distance_to_player, ai_chasing, ai_attacking
+from ai_states import distance_to_player, ai_chasing, ai_attacking, ai_prepare_super_attack, can_attack, can_super_attack, ai_super_attack
 pygame.init()
 
 clock = pygame.time.Clock()
@@ -37,29 +37,37 @@ def deal_damage(character, damage):
         character["hp"] = 0
         character["alive"] = False
 
+def parry(keys, character):
+    if keys[pygame.K_e] and character["state"] == "parry_window":
+        character["state"] = "stun"
+        character["ai_state"] = "stun"
+        character["stun_duration"] = 2
+        character["super_attack_cooldown"] = 7
+
 def movement(keys, player, dt):
-    if keys[pygame.K_LSHIFT] and player["run"] == False:
-        player["speed"] = shift_speed
-        player["run"] = True
-    elif not keys[pygame.K_LSHIFT]:
-        player["run"] = False
-        player["speed"] = normal_speed
-    if keys[pygame.K_SPACE] and player["jump"] == True:
-        player["jump_speed"] = -500
-        player["state"] = "air"
-        player["jump"] = False
-    if keys[pygame.K_d] and player["x"] < screen_width - player["width"]:
-        player["x"] += player["speed"] * dt
-        player["direction"] = "right"
-        if player["state"] != "air":
-            player["state"] = "move"
-    if keys[pygame.K_a] and player["x"] > 0:
-        player["x"] -= player["speed"] * dt
-        player["direction"] = "left"
-        if player["state"] != "air":
-            player["state"] = "move"
-    if not keys[pygame.K_d] and not keys[pygame.K_a] and player["state"] != "air":
-        player["state"] = "idle"
+    if player["alive"]:
+        if keys[pygame.K_LSHIFT] and player["run"] == False:
+            player["speed"] = shift_speed
+            player["run"] = True
+        elif not keys[pygame.K_LSHIFT]:
+            player["run"] = False
+            player["speed"] = normal_speed
+        if keys[pygame.K_SPACE] and player["jump"] == True:
+            player["jump_speed"] = -500
+            player["state"] = "air"
+            player["jump"] = False
+        if keys[pygame.K_d] and player["x"] < screen_width - player["width"]:
+            player["x"] += player["speed"] * dt
+            player["direction"] = "right"
+            if player["state"] != "air":
+                player["state"] = "move"
+        if keys[pygame.K_a] and player["x"] > 0:
+            player["x"] -= player["speed"] * dt
+            player["direction"] = "left"
+            if player["state"] != "air":
+                player["state"] = "move"
+        if not keys[pygame.K_d] and not keys[pygame.K_a] and player["state"] != "air":
+            player["state"] = "idle"
 
 def gravitation(player, gravity, dt):
     player["y"] += player["jump_speed"] * dt
@@ -91,7 +99,23 @@ def draw_character(screen, character):
         else:
             color = (0, 150, 0)
     else:
-        color = (255, 0, 0)
+        if character["state"] == "air":
+            draw_height = character["height"] + (character["height"] / 4)
+            draw_width = draw_width - (draw_width / 6)
+            draw_y = draw_y - (character["height"] / 4)
+            draw_x = (character["x"] + character["width"] / 2) - (draw_width / 2)
+        if character["direction"] == "left" and character["state"] == "move":
+            color = (40, 120,44)
+        elif character["direction"] == "right" and character["state"] == "move":
+            color = (0, 250,255)
+        elif character["state"] == "air":
+            color = (200, 150, 55)
+        elif character["state"] == "parry_window":
+            color = (255, 0, 0)
+        elif character["state"] == "stunning":
+            color = (0, 0, 255)
+        else:
+            color = (150, 150, 0)
     if not character["alive"]:
         draw_y = screen_height - character["width"]
         draw_width = character["height"]
@@ -147,7 +171,10 @@ while running:
     distance = check_distance(imp, player)
     distance_to_player(imp, distance)
     ai_chasing(imp, player, dt)
-    ai_attacking(imp, player, calculate_damage, deal_damage)
+    ai_attacking(imp, player, calculate_damage, deal_damage, can_attack)
+    ai_prepare_super_attack(can_super_attack, imp, dt)
+    ai_super_attack(imp, player, calculate_damage, deal_damage, dt)
+    parry(keys, imp)
     gravitation(player, gravity, dt)
 
     screen.fill((30, 30, 30))
@@ -165,6 +192,14 @@ while running:
         imp["attack_cooldown"] -= dt
     if imp["attack_cooldown"] < 0:
         imp["attack_cooldown"] = 0
+    if imp["super_attack_cooldown"] > 0:
+        imp["super_attack_cooldown"] -= dt
+    if imp["super_attack_cooldown"] < 0:
+        imp["super_attack_cooldown"] = 0
+    if imp["stun_duration"] > 0:
+        imp["stun_duration"] -= dt
+    if imp["stun_duration"] < 0:
+        imp["stun_duration"] = 0
 
     pygame.display.update()
 
