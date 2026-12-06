@@ -11,8 +11,10 @@ pygame.display.set_caption("My RPG")
 running = True
 screen_height = 450
 screen_width = 800
+
 normal_speed = 200
 shift_speed = 400
+
 gravity = 1200
 ground_y = screen_height - player["height"]
 
