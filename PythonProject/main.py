@@ -1,6 +1,5 @@
 import pygame
-from game_data import Character, Player, Enemy, Weapon
-from ai_states import distance_to_player, ai_chasing, ai_attacking, ai_prepare_super_attack, can_attack, can_super_attack, ai_super_attack
+from game_data import Player, Enemy, Weapon
 
 pygame.init()
 
