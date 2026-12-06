@@ -23,11 +23,12 @@ player = {
     "direction": "right",
     "name": "George",
     "character_type": "player",
-    "hp": 100,
-    "max_hp": 100,
+    "hp": 1000,
+    "max_hp": 1000,
     "weapon": sword,
     "blocking": False,
     "attack_cooldown": 0.5,
+    "hook_shot_cooldown": 0,
     "alive": True
 }
 

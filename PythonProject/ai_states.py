@@ -52,9 +52,10 @@ def ai_super_attack(character, player, calculate_damage, deal_damage, dt):
     if character["ai_state"] == "parry_window":
         if character["parry_window"] <= 0:
             character["parry_window"] = 0
-            damage = calculate_damage(character, player) * 2
+            damage = calculate_damage(character, player) * 4
             deal_damage(player, damage)
             character["super_attack_cooldown"] = 5
             character["ai_state"] = "idle"
+            character["state"] = "idle"
         else:
             character["parry_window"] -= dt

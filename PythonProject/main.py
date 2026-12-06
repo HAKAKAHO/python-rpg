@@ -31,6 +31,7 @@ def calculate_damage(attacker, defender):
     else:
         damage = attacker["damage"]
         return damage
+
 def deal_damage(character, damage):
     character["hp"] -= damage
     if character["hp"] <= 0:
@@ -44,8 +45,44 @@ def parry(keys, character):
         character["stun_duration"] = 2
         character["super_attack_cooldown"] = 7
 
+def hook_shot(player, enemy, dt):
+    if keys[pygame.K_q] and enemy["alive"] and player["alive"]:
+        if player["hook_shot_cooldown"] == 0:
+            player["state"] = "hooking"
+            player["hook_shot_cooldown"] = 5
+
+def hooking(player, enemy, dt):
+    distance = (player["x"] + player["width"] / 2) - (enemy["x"] + enemy["width"] / 2)
+    print(distance)
+    if player["state"] == "hooking" and enemy["alive"] and player["alive"]:
+        speed = shift_speed * dt * 1.5
+        if distance > 0:
+            if distance > 70:
+                player["x"] -= speed
+                player["direction"] = "left"    # 200 -120
+                distance -= speed
+                if speed > distance:
+                    speed -= speed - distance
+                if distance <= 70:
+                    player["state"] = "idle"
+            else:
+                player["state"] = "idle"
+        elif distance < 0:
+            if distance < -70:
+                player["x"] += speed
+                player["direction"] = "right"
+                distance += speed
+                if -speed < distance:
+                    speed += speed + distance
+                if distance >= -70:
+                    player["state"] = "idle"
+            else:
+                player["state"] = "idle"
+        else:
+            player["state"] = "idle"
+
 def movement(keys, player, dt):
-    if player["alive"]:
+    if player["alive"] and player["state"] != "hooking":
         if keys[pygame.K_LSHIFT] and player["run"] == False:
             player["speed"] = shift_speed
             player["run"] = True
@@ -66,7 +103,7 @@ def movement(keys, player, dt):
             player["direction"] = "left"
             if player["state"] != "air":
                 player["state"] = "move"
-        if not keys[pygame.K_d] and not keys[pygame.K_a] and player["state"] != "air":
+        if not keys[pygame.K_d] and not keys[pygame.K_a] and player["state"] != "air" and player["state"] != "hooking":
             player["state"] = "idle"
 
 def gravitation(player, gravity, dt):
@@ -76,8 +113,20 @@ def gravitation(player, gravity, dt):
         player["jump_speed"] = 0
         player["y"] = ground_y
         player["jump"] = True
-        if player["state"] != "move":
+        if player["state"] != "move" and player["state"] != "hooking":
             player["state"] = "idle"
+
+def update_cooldowns(character, dt):
+    if character.get("attack_cooldown"):
+        character["attack_cooldown"] = max(0, character["attack_cooldown"] - dt)
+    if character.get("hook_shot_cooldown"):
+        character["hook_shot_cooldown"] = max(0, character["hook_shot_cooldown"] - dt)
+    if character.get("super_attack_cooldown"):
+        character["super_attack_cooldown"] = max(0, character["super_attack_cooldown"] - dt)
+
+def update_debuffs(character, dt):
+    if character.get("stun_duration"):
+        character["stun_duration"] = max(0, character["stun_duration"] - dt)
 
 def draw_character(screen, character):
     draw_width = character["width"]
@@ -112,7 +161,7 @@ def draw_character(screen, character):
             color = (200, 150, 55)
         elif character["state"] == "parry_window":
             color = (255, 0, 0)
-        elif character["state"] == "stunning":
+        elif character["state"] == "stun":
             color = (0, 0, 255)
         else:
             color = (150, 150, 0)
@@ -159,7 +208,7 @@ while running:
             running = False
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_f:
-                if imp["alive"]:
+                if imp["alive"] and player["alive"]:
                     if check_distance(player, imp) <= 80 and player["attack_cooldown"] <= 0:
                         damage = calculate_damage(player, imp)
                         deal_damage(imp, damage)
@@ -175,31 +224,20 @@ while running:
     ai_prepare_super_attack(can_super_attack, imp, dt)
     ai_super_attack(imp, player, calculate_damage, deal_damage, dt)
     parry(keys, imp)
+    hook_shot(player, imp, dt)
+    hooking(player, imp, dt)
     gravitation(player, gravity, dt)
-
+    update_cooldowns(player, dt)
+    update_cooldowns(imp, dt)
+    update_debuffs(imp, dt)
     screen.fill((30, 30, 30))
+
 
     draw_character(screen, player)
     draw_character(screen, imp)
 
     draw_hp(screen, player)
     draw_hp(screen, imp)
-    if player["attack_cooldown"] > 0:
-        player["attack_cooldown"] -= dt
-    if player["attack_cooldown"] < 0:
-        player["attack_cooldown"] = 0
-    if imp["attack_cooldown"] > 0:
-        imp["attack_cooldown"] -= dt
-    if imp["attack_cooldown"] < 0:
-        imp["attack_cooldown"] = 0
-    if imp["super_attack_cooldown"] > 0:
-        imp["super_attack_cooldown"] -= dt
-    if imp["super_attack_cooldown"] < 0:
-        imp["super_attack_cooldown"] = 0
-    if imp["stun_duration"] > 0:
-        imp["stun_duration"] -= dt
-    if imp["stun_duration"] < 0:
-        imp["stun_duration"] = 0
 
     pygame.display.update()
 
