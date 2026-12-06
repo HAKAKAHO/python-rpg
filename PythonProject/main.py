@@ -15,6 +15,9 @@ screen_width = 800
 normal_speed = 200
 shift_speed = 400
 
+Attack_cooldown = 0.65
+Distance_to_attack = 100
+
 
 sword = Weapon(name="sword",
                damage=10)
@@ -49,25 +52,25 @@ ground_y = screen_height - player.height
 
 
 def check_distance(character_1, character_2):
-    distance = abs((character_1["x"] + character_1["width"] / 2) - (character_2["x"] + character_2["width"] / 2))
+    distance = abs((character_1.x + character_1.width / 2) - (character_2.x + character_2.width / 2))
     return distance
 
 def calculate_damage(attacker, defender):
-    if "weapon" in attacker:
-        damage = attacker["weapon"]["damage"]
-        if "bonus_against" in attacker["weapon"]:
-            if attacker["weapon"]["bonus_against"] == defender["character_type"]:
-                damage += attacker["weapon"]["bonus_damage"]
+    if attacker.weapon:
+        damage = attacker.weapon.damage
+        if attacker.weapon.bonus_against:
+            if attacker.weapon.bonus_against == defender.character_type:
+                damage += attacker.weapon.bonus_damage
         return damage
     else:
-        damage = attacker["damage"]
+        damage = attacker.damage
         return damage
 
-def deal_damage(character, damage):
-    character["hp"] -= damage
-    if character["hp"] <= 0:
-        character["hp"] = 0
-        character["alive"] = False
+def deal_damage(keys, defender, attacker, distance, damage):
+    if keys[pygame.K_f] and defender.alive and attacker.alive:
+        if attacker.attack_cooldown == 0 and distance <= Distance_to_attack:
+            defender.take_damage(damage)
+            attacker.attack_cooldown = Attack_cooldown
 
 def parry(keys, character):
     if keys[pygame.K_e] and character["state"] == "parry_window":
@@ -123,10 +126,17 @@ while running:
 
     screen.fill((30, 30, 30))
 
+    damage = calculate_damage(player, imp)
+    distance = check_distance(player, imp)
+
     player.draw_character(screen, screen_height, pygame)
     player.movement(keys, pygame, dt, shift_speed, normal_speed, screen_width)
     player.gravitation(gravity, dt, ground_y)
     player.draw_hp(screen, pygame)
+    player.update_cooldowns(dt)
+
+    deal_damage(keys, imp, player, distance, damage)
+
     imp.draw_character(screen, screen_height, pygame)
     imp.draw_hp(screen, pygame)
 
