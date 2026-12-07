@@ -11,7 +11,7 @@ class Character:
         self.state = state
         self.jump_speed = 0
         self.attack_cooldown = 0
-        self.super_attack_cooldown = 0
+        self.super_attack_cooldown = 2
         self.stun_duration = 0
         self.blocking = False
         self.alive = True
@@ -147,7 +147,7 @@ class Player(Character):
             if distance > 0:
                 if distance > 70:
                     self.x -= speed
-                    self.direction = "left"  # 200 -120
+                    self.direction = "left"
                     distance -= speed
                     if speed > distance:
                         speed -= speed - distance
@@ -196,6 +196,67 @@ class Enemy(Character):
         else:
             return (0, 150, 0)
 
+    def distance_to_player(self, distance):
+        if self.stun_duration <= 0 and self.ai_state != "parry_window":
+            if distance <= 80 and self.super_attack_cooldown <= 0:
+                self.ai_state = "super_attacking"
+            elif distance <= 80:
+                self.ai_state = "attacking"
+            elif distance <= 200:
+                self.ai_state = "chasing"
+            else:
+                self.ai_state = "idle"
+                self.state = "idle"
+
+    def ai_chasing(self, player, dt):
+        distance = (self.x + self.width / 2) - (player.x + player.width / 2)
+        if self.alive and player.alive:
+            if self.ai_state == "chasing":
+                if distance < 0:
+                    self.x += self.speed * dt
+                    self.direction = "right"
+                    if self.state != "air":
+                        self.state = "move"
+                if distance > 0:
+                    self.x -= self.speed * dt
+                    self.direction = "left"
+                    if self.state != "air":
+                        self.state = "move"
+
+    def can_attack(self):
+        if self.alive:
+            if self.ai_state == "attacking":
+                if self.attack_cooldown <= 0:
+                    return True
+
+    def can_super_attack(self):
+        if self.ai_state == "super_attacking" and self.ai_state != "parry_window":
+            if self.super_attack_cooldown <= 0:
+                return True
+
+    def ai_attacking(self, enemy, player, calculate_damage, can_attack):
+        if can_attack:
+            damage = calculate_damage(enemy, player)
+            player.take_damage(damage)
+            self.attack_cooldown = 1
+
+    def ai_prepare_super_attack(self, ai_can_super_attack):
+        if ai_can_super_attack:
+            self.ai_state = "parry_window"
+            self.state = "parry_window"
+            self.parry_window = 1
+
+    def ai_super_attack(self, enemy, player, calculate_damage, dt):
+        if self.ai_state == "parry_window":
+            if self.parry_window <= 0:
+                self.parry_window = 0
+                damage = calculate_damage(enemy, player) * 4
+                player.take_damage(damage)
+                self.super_attack_cooldown = 5
+                self.ai_state = "idle"
+                self.state = "idle"
+            else:
+                self.parry_window -= dt
 
 class Weapon:
     def __init__(self, name, damage, bonus_against=None, bonus_damage=0):

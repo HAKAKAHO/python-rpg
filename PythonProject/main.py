@@ -56,7 +56,7 @@ def check_distance(character_1, character_2):
     return distance
 
 def calculate_damage(attacker, defender):
-    if attacker.weapon:
+    if getattr(attacker, "weapon", None):
         damage = attacker.weapon.damage
         if attacker.weapon.bonus_against:
             if attacker.weapon.bonus_against == defender.character_type:
@@ -66,11 +66,15 @@ def calculate_damage(attacker, defender):
         damage = attacker.damage
         return damage
 
-def deal_damage(keys, defender, attacker, distance, damage):
-    if keys[pygame.K_f] and defender.alive and attacker.alive:
+def can_attack(attacker, defender, distance):
+    if defender.alive and attacker.alive:
         if attacker.attack_cooldown == 0 and distance <= DISTANCE_TO_ATTACK:
-            defender.take_damage(damage)
-            attacker.attack_cooldown = ATTACK_COOLDOWN
+            return True
+
+def deal_damage(keys, defender, attacker, can_attacking):
+    if keys[pygame.K_f] and can_attacking:
+        defender.take_damage(damage)
+        attacker.attack_cooldown = ATTACK_COOLDOWN
 
 while running:
     dt = clock.tick(60) / 1000
@@ -86,18 +90,32 @@ while running:
     damage = calculate_damage(player, imp)
     distance = check_distance(player, imp)
 
+    can_attacking = can_attack(player, imp, distance)
+    ai_can_attack = imp.can_attack()
+    ai_can_super_attack = imp.can_super_attack()
+
+
     player.draw_character(screen, screen_height, pygame)
     player.movement(keys, pygame, dt, shift_speed, normal_speed, screen_width)
     player.gravitation(gravity, dt, ground_y)
     player.draw_hp(screen, pygame)
     player.hook_shot(keys, pygame, imp, dt)
     player.hooking(imp, shift_speed, dt)
+    player.parry(keys, pygame, imp)
     player.update_cooldowns(dt)
     player.player_update_cooldowns(dt)
-    deal_damage(keys, imp, player, distance, damage)
+    deal_damage(keys, imp, player, can_attacking)
+
 
     imp.draw_character(screen, screen_height, pygame)
     imp.draw_hp(screen, pygame)
+    imp.distance_to_player(distance)
+    imp.ai_chasing(player, dt)
+    imp.ai_attacking(imp, player, calculate_damage, ai_can_attack)
+    imp.update_cooldowns(dt)
+    imp.ai_prepare_super_attack(ai_can_super_attack)
+    imp.ai_super_attack(imp, player, calculate_damage, dt)
+
 
     pygame.display.update()
 
