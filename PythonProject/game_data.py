@@ -78,6 +78,7 @@ class Player(Character):
     def __init__(self, hp, max_hp, width, height, x, y, direction, speed, state, weapon):
         super().__init__(hp, max_hp, width, height, x, y, direction, speed, state)
         self.weapon = weapon
+        self.parry_cooldown = 0
         self.hook_shot_cooldown = 0
 
     def get_color(self):
@@ -97,7 +98,7 @@ class Player(Character):
 
     def movement(self, keys, pygame, dt, shift_speed, normal_speed, screen_width):
         if self.alive and self.state != "hooking":
-            if keys[pygame.K_LSHIFT]:
+            if keys[pygame.K_LSHIFT] and not self.jump:
                 self.speed = shift_speed
                 self.state = "move"
             elif not keys[pygame.K_LSHIFT]:
@@ -124,6 +125,53 @@ class Player(Character):
             self.jump_speed = 0
             self.y = ground_y
             self.jump = False
+
+    def parry(self, keys, pygame, enemy):
+        if keys[pygame.K_e] and enemy.state == "parry_window" and self.parry_cooldown == 0:
+            enemy.state = "stun"
+            enemy.ai_state = "stun"
+            enemy.stun_duration = 2
+            enemy.super_attack_cooldown = 7
+            self.parry_cooldown = 3
+
+    def hook_shot(self, keys, pygame, enemy, dt):
+        if keys[pygame.K_q] and enemy.alive and self.alive:
+            if self.hook_shot_cooldown == 0:
+                self.state = "hooking"
+                self.hook_shot_cooldown = 5
+
+    def hooking(self, enemy, shift_speed, dt):
+        distance = (self.x + self.width / 2) - (enemy.x + enemy.width / 2)
+        if self.state == "hooking" and enemy.alive and self.alive:
+            speed = shift_speed * dt * 1.5
+            if distance > 0:
+                if distance > 70:
+                    self.x -= speed
+                    self.direction = "left"  # 200 -120
+                    distance -= speed
+                    if speed > distance:
+                        speed -= speed - distance
+                    if distance <= 70:
+                        self.state = "idle"
+                else:
+                    self.state = "idle"
+            elif distance < 0:
+                if distance < -70:
+                    self.x += speed
+                    self.direction = "right"
+                    distance += speed
+                    if -speed < distance:
+                        speed += speed + distance
+                    if distance >= -70:
+                        self.state = "idle"
+                else:
+                    self.state = "idle"
+            else:
+                self.state = "idle"
+
+    def player_update_cooldowns(self, dt):
+        self.parry_cooldown = max(0, self.parry_cooldown - dt)
+        self.hook_shot_cooldown = max(0, self.hook_shot_cooldown - dt)
 
 class Enemy(Character):
     def __init__(self, hp, max_hp, width, height, x, y, direction, speed, state, damage, ai_state="idle", character_type=None):
