@@ -114,7 +114,7 @@ while running:
     imp.ai_attacking(imp, player, calculate_damage, ai_can_attack)
     imp.update_cooldowns(dt)
     imp.ai_prepare_super_attack(ai_can_super_attack)
-    imp.ai_super_attack(imp, player, calculate_damage, dt)
+    imp.ai_super_attack(imp, player, calculate_damage, distance, dt)
 
 
     pygame.display.update()
