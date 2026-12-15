@@ -1,6 +1,9 @@
-import pygame
-from game_data import Player, Enemy, Weapon
+import platform
 
+import pygame
+from characters import Player, Enemy
+from weapon import Weapon
+from environment import Platform
 pygame.init()
 
 clock = pygame.time.Clock()
@@ -46,9 +49,13 @@ imp = Enemy(hp=50,
             ai_state="idle",
             character_type="hell")
 
+platform_1 = Platform(x=200,
+                      y=350,
+                      width=100,
+                      height=20)
+
 gravity = 1200
 ground_y = screen_height - player.height
-
 
 
 def check_distance(character_1, character_2):
@@ -116,6 +123,8 @@ while running:
     imp.ai_prepare_super_attack(ai_can_super_attack)
     imp.ai_super_attack(imp, player, calculate_damage, distance, dt)
 
+    platform_1.draw_environment(screen, screen_height, pygame)
+    platform_1.collision(player)
 
     pygame.display.update()
 

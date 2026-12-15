@@ -16,6 +16,8 @@ class Character:
         self.blocking = False
         self.alive = True
         self.jump = False
+        self.platform = None
+        self.on_platform = False
 
     def take_damage(self, damage):
         self.hp -= damage
@@ -121,6 +123,8 @@ class Player(Character):
     def gravitation(self, gravity, dt, ground_y):
         self.y += self.jump_speed * dt
         self.jump_speed += gravity * dt
+        if self.on_platform:
+            ground_y = self.platform.y - self.height
         if self.y >= ground_y:
             self.jump_speed = 0
             self.y = ground_y
@@ -201,9 +205,9 @@ class Enemy(Character):
     def distance_to_player(self, distance):
         if self.alive:
             if self.stun_duration <= 0 and self.ai_state != "parry_window":
-                if distance <= 80 and self.super_attack_cooldown <= 0:
+                if distance <= 100 and self.super_attack_cooldown <= 0:
                     self.ai_state = "super_attacking"
-                elif distance <= 80:
+                elif distance <= 100:
                     self.ai_state = "attacking"
                 elif distance <= 200:
                     self.ai_state = "chasing"
@@ -252,7 +256,7 @@ class Enemy(Character):
 
     def ai_super_attack(self, enemy, player, calculate_damage, distance, dt):
         if self.ai_state == "parry_window":
-            if distance < 80:
+            if distance < 100:
                 if self.parry_window <= 0:
                     self.parry_window = 0
                     damage = calculate_damage(enemy, player) * 4
@@ -269,10 +273,3 @@ class Enemy(Character):
                 self.state = "idle"
             else:
                 self.parry_window -= dt
-
-class Weapon:
-    def __init__(self, name, damage, bonus_against=None, bonus_damage=0):
-        self.name = name
-        self.damage = damage
-        self.bonus_against = bonus_against
-        self.bonus_damage = bonus_damage
